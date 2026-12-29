@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.4] - 2026-12-29
+
+Keep a NaN of the second slice in the symmetric difference, as one of the first slice is kept.
+
 ## [2.3.3] - 2026-12-29
 
 Write the weekday number and microseconds correctly in strftime patterns, return the symmetric difference in a stable order and speed up the character filters and date parsing.

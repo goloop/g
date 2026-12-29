@@ -179,11 +179,15 @@ func SymmetricDifference[T comparable](a []T, b []T) []T {
 
 	// Then those of b that a lacks. An element leaves inB once it has been
 	// looked at, which is what keeps a repeated one from being added twice.
+	// A value that is not equal to itself, such as NaN, can never be found
+	// again: it is in neither set and is kept every time, as it is for a.
 	for _, item := range b {
-		if _, ok := inB[item]; !ok {
-			continue
+		if item == item {
+			if _, ok := inB[item]; !ok {
+				continue
+			}
+			delete(inB, item)
 		}
-		delete(inB, item)
 		if _, ok := inA[item]; !ok {
 			result = append(result, item)
 		}

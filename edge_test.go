@@ -1,6 +1,7 @@
 package g
 
 import (
+	"math"
 	"math/rand"
 	"slices"
 	"strings"
@@ -252,6 +253,37 @@ func TestSymmetricDifferenceOrder(t *testing.T) {
 	}
 	if got := Sdiff([]string{"a", "b"}, []string{"b", "a"}); len(got) != 0 {
 		t.Errorf("equal sets give %v", got)
+	}
+}
+
+// A value that is not equal to itself is kept from either slice.
+func TestSymmetricDifferenceKeepsNaN(t *testing.T) {
+	nan := math.NaN()
+	for name, got := range map[string][]float64{
+		"second":      SymmetricDifference([]float64{}, []float64{nan}),
+		"first":       SymmetricDifference([]float64{nan}, []float64{}),
+		"alias":       Sdiff([]float64{}, []float64{nan}),
+		"with others": SymmetricDifference([]float64{1, 2}, []float64{2, nan, 3, 3}),
+	} {
+		nans := 0
+		for _, v := range got {
+			if math.IsNaN(v) {
+				nans++
+			}
+		}
+		if nans != 1 {
+			t.Errorf("%s: %v holds %d NaN, want 1", name, got, nans)
+		}
+	}
+	if got := SymmetricDifference([]float64{1, 2}, []float64{2, nan, 3, 3}); len(got) != 3 || got[0] != 1 || got[2] != 3 {
+		t.Errorf("order: %v", got)
+	}
+	if a, b := SymmetricDifference([]float64{nan, nan}, nil), SymmetricDifference(nil, []float64{nan, nan}); len(a) != len(b) {
+		t.Errorf("the two orders disagree: %v and %v", a, b)
+	}
+	type point struct{ X float64 }
+	if got := SymmetricDifference([]point{}, []point{{nan}}); len(got) != 1 || !math.IsNaN(got[0].X) {
+		t.Errorf("struct: %v", got)
 	}
 }
 
