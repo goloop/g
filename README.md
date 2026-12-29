@@ -2,7 +2,7 @@
 
 # g
 
-`g` is a comprehensive utility library for Go — a flat collection of small,
+`g` is a comprehensive utility library for Go - a flat collection of small,
 generic, type-safe helpers for the tasks you write over and over: conditionals,
 collection and set operations, math, string cleaning, date parsing and more.
 
@@ -13,18 +13,18 @@ of panicking, and there is no hidden concurrency.
 
 ## Features
 
-- **A ternary you can read** — `If`/`IfFunc` (eager and lazy).
-- **Collections** — `Sort`, `Reverse`, `Shuffle`, `Distinct`, `Map`, `Filter`,
+- **A ternary you can read** - `If`/`IfFunc` (eager and lazy).
+- **Collections** - `Sort`, `Reverse`, `Shuffle`, `Distinct`, `Map`, `Filter`,
   `Reduce`, `Zip`, `CartesianProduct`.
-- **Set algebra** — `Union`, `Intersection`, `Difference`, `SymmetricDifference`.
-- **Math** — `Clamp`, `Sum`/`SafeSum` (overflow-aware), `Average`, `Median`,
+- **Set algebra** - `Union`, `Intersection`, `Difference`, `SymmetricDifference`.
+- **Math** - `Clamp`, `Sum`/`SafeSum` (overflow-aware), `Average`, `Median`,
   `Min`/`Max` with `…Ok` and `…List` variants.
-- **Randomness** — `Random`, `RandomList`, `RandomMap` on the concurrency-safe
+- **Randomness** - `Random`, `RandomList`, `RandomMap` on the concurrency-safe
   `math/rand/v2` source; never panics on degenerate ranges.
-- **Strings** — `StringToInt`/`Float`/`Bool`, `Weed`/`Preserve`/`Trim` with
+- **Strings** - `StringToInt`/`Float`/`Bool`, `Weed`/`Preserve`/`Trim` with
   ready-made character-set constants.
-- **Date & time** — `StringToDate`, `DateToString`, time-zone helpers.
-- **Spreadsheet helpers** — `HLookup`/`VLookup`, `Rank`, `Range`/`Rangef`.
+- **Date & time** - `StringToDate`, `DateToString`, time-zone helpers.
+- **Spreadsheet helpers** - `HLookup`/`VLookup`, `Rank`, `Range`/`Rangef`.
 
 ## Installation
 
@@ -84,7 +84,7 @@ func main() {
 | Date & time | `StringToDate`, `DateToString(s)`, `ChangeTimeZone`/`SetTimeZone`/`MoveTimeZone` |
 | Lookup | `HLookup`/`VLookup`, `Rank`, `Range`/`Rangef` |
 
-See **[DOC.md](DOC.md)** for the full reference — every function, signatures,
+See **[DOC.md](DOC.md)** for the full reference - every function, signatures,
 examples and recipes (Ukrainian: **[DOC.UK.md](DOC.UK.md)**).
 
 ## Documentation

@@ -3,6 +3,8 @@ package g
 import (
 	"errors"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -252,19 +254,19 @@ var (
 		"%S": "05",
 		"%a": "Mon",
 		"%A": "Monday",
-		"%w": "0",
+		"%w": "0", // no layout stands for it; see strftime
 		"%b": "Jan",
 		"%B": "January",
 		"%y": "06",
 		"%I": "03",
 		"%p": "PM",
-		"%f": ".999999",
+		"%f": "000000",
 		"%z": "-0700",
 		"%Z": "MST",
 		"%j": "002",
 		//"%U": "00", // ignored
 		//"%W": "00", // ignored
-		"%c": "Mon Jan 2 15:04:05 2006",
+		"%c": time.ANSIC,
 		"%x": "01/02/06",
 		"%X": "15:04:05",
 		"%%": "%",
@@ -272,29 +274,138 @@ var (
 )
 
 // The pythonToGolangFormat converts a Python date format specifier to a
-// GoLang date format specifier.
+// GoLang date format specifier. It is what parsing uses; formatting goes
+// through strftime, which can also write what no layout stands for.
+//
+// A directive is a percent sign and one letter. One that is not known is left
+// in the layout as it is.
 func pythonToGolangFormat(format string) string {
-	builder := &strings.Builder{}
-
-	i := 0
-	for i < len(format) {
-		replaced := false
-		for k, v := range pythonToGolangFormats {
-			if strings.HasPrefix(format[i:], k) {
-				builder.WriteString(v)
-				i += len(k)
-				replaced = true
-				break
+	var b strings.Builder
+	b.Grow(len(format) + 16)
+	for i := 0; i < len(format); i++ {
+		if format[i] == '%' && i+1 < len(format) {
+			if layout, ok := pythonToGolangFormats[format[i:i+2]]; ok {
+				b.WriteString(layout)
+				i++
+				continue
 			}
 		}
-
-		if !replaced {
-			builder.WriteByte(format[i])
-			i++
-		}
+		b.WriteByte(format[i])
 	}
 
-	return builder.String()
+	return b.String()
+}
+
+// strftime formats t by a pattern with Python directives.
+//
+// Each directive is written from the time itself, and the text between
+// directives is formatted as a Go layout, as it always was. Going through one
+// converted layout instead cannot work for every directive: the number of the
+// weekday has no layout at all, and microseconds are a layout only next to a
+// decimal point.
+func strftime(t time.Time, pattern string) string {
+	var b strings.Builder
+	b.Grow(len(pattern) + 16)
+
+	text := 0 // where the text not yet written starts
+	for i := 0; i+1 < len(pattern); i++ {
+		if pattern[i] != '%' {
+			continue
+		}
+
+		var value string
+		switch pattern[i+1] {
+		case 'w':
+			value = strconv.Itoa(int(t.Weekday()))
+		case 'f':
+			micro := strconv.Itoa(t.Nanosecond() / 1000)
+			value = "000000"[len(micro):] + micro
+		case '%':
+			value = "%"
+		default:
+			layout, ok := pythonToGolangFormats[pattern[i:i+2]]
+			if !ok {
+				continue // not a directive: part of the text
+			}
+			value = t.Format(layout)
+		}
+
+		if text < i {
+			b.WriteString(t.Format(pattern[text:i]))
+		}
+		b.WriteString(value)
+		i++
+		text = i + 1
+	}
+	if text < len(pattern) {
+		b.WriteString(t.Format(pattern[text:]))
+	}
+
+	return b.String()
+}
+
+// firstNumericFormat is where the layouts made of numbers and separators
+// alone start in dataTimeFormats; the ones before it come from the time
+// package and can hold names, zones and signs.
+var firstNumericFormat = slices.Index(dataTimeFormats, "15:04")
+
+// numericFormatSeps holds, for every layout from firstNumericFormat on, the
+// separators it is written with. All of them are literal there, so a value
+// that lacks one cannot match that layout.
+var numericFormatSeps = func() []uint8 {
+	seps := make([]uint8, len(dataTimeFormats)-firstNumericFormat)
+	for i, layout := range dataTimeFormats[firstNumericFormat:] {
+		seps[i], _ = dateSeparators(layout)
+	}
+	return seps
+}()
+
+// dateSeparators reports which separators s holds, one bit for each, and
+// whether s holds nothing but what a numeric layout can read: digits, the
+// separators, a comma, after which a fraction of a second may follow, and a
+// plus sign, which a two-digit year may carry.
+func dateSeparators(s string) (seps uint8, numeric bool) {
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; c {
+		case ' ':
+			seps |= 1
+		case '.':
+			seps |= 2
+		case '/':
+			seps |= 4
+		case '-':
+			seps |= 8
+		case ':':
+			seps |= 16
+		case ',', '+':
+		default:
+			if c < '0' || c > '9' {
+				return seps, false
+			}
+		}
+	}
+	return seps, true
+}
+
+// parseKnownFormats tries the built-in layouts in order. A numeric layout is
+// skipped when the value plainly cannot match it, which spares most of the
+// attempts and changes nothing about which layout wins.
+func parseKnownFormats(s string) (time.Time, bool) {
+	seps, numeric := dateSeparators(s)
+	for i, layout := range dataTimeFormats {
+		if i >= firstNumericFormat {
+			if !numeric {
+				break
+			}
+			if need := numericFormatSeps[i-firstNumericFormat]; need&^seps != 0 {
+				continue
+			}
+		}
+		if t, err := time.Parse(layout, s); err == nil {
+			return t, true
+		}
+	}
+	return time.Time{}, false
 }
 
 // StringToDate converts a string to a time.Time object using the provided
@@ -343,7 +454,10 @@ func StringToDate(s string, patterns ...string) (time.Time, error) {
 	}
 
 	if len(formats) == 0 {
-		formats = dataTimeFormats
+		if t, ok := parseKnownFormats(s); ok {
+			return t, nil
+		}
+		return time.Time{}, fmt.Errorf("%w: %q", ErrParseDate, s)
 	}
 
 	for _, layout := range formats {
@@ -387,8 +501,8 @@ func DateToString(t time.Time, patterns ...string) (string, error) {
 // a percentage ("%") character, it converts Python strftime format
 // to Go's time format before applying it.
 //
-// It returns one formatted string per pattern. Formatting never fails — an
-// unrecognized layout simply echoes its literal text — so the returned error
+// It returns one formatted string per pattern. Formatting never fails - an
+// unrecognized layout simply echoes its literal text - so the returned error
 // is always nil and kept only for signature compatibility.
 //
 // Example usage:
@@ -406,30 +520,17 @@ func DateToString(t time.Time, patterns ...string) (string, error) {
 //		fmt.Printf("Date in format %s: %s\n", patterns[i], str)
 //	}
 func DateToStrings(t time.Time, patterns ...string) ([]string, error) {
-	var (
-		formats []string
-		results []string
-	)
+	if len(patterns) == 0 {
+		return []string{t.Format(time.DateTime)}, nil
+	}
 
+	results := make([]string, 0, len(patterns))
 	for _, pattern := range patterns {
 		if strings.Contains(pattern, "%") {
-			formats = append(formats, pythonToGolangFormat(pattern))
+			results = append(results, strftime(t, pattern))
 		} else {
-			formats = append(formats, pattern)
+			results = append(results, t.Format(pattern))
 		}
-	}
-
-	if len(formats) == 0 {
-		// Use the format from the system locale.
-		formats = append(formats, time.DateTime)
-	}
-
-	for _, format := range formats {
-		// Format never returns an error: unrecognized fragments of the layout
-		// are echoed verbatim (standard library behaviour). A layout that
-		// keeps only a subset of fields (e.g. "2006-01-02" for a date without
-		// the time of day) is a normal, supported use case.
-		results = append(results, t.Format(format))
 	}
 
 	return results, nil

@@ -6,7 +6,7 @@ import (
 )
 
 // FuzzStringToDate ensures the parser never panics or hangs on arbitrary
-// input — it must always return cleanly, succeeding or wrapping ErrParseDate.
+// input - it must always return cleanly, succeeding or wrapping ErrParseDate.
 func FuzzStringToDate(f *testing.F) {
 	for _, s := range []string{
 		"", "2023-07-07", "7.07.2023 16:30", "not a date",

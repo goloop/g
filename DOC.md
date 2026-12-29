@@ -1,4 +1,4 @@
-# g — reference
+# g - reference
 
 The full reference for the `g` package: the mental model, every function
 grouped by topic, the type constraints, and a set of practical recipes.
@@ -27,7 +27,7 @@ Ukrainian version: **[DOC.UK.md](DOC.UK.md)**.
 ## Mental model
 
 `g` is a flat collection of small, generic helpers. There is no state, no
-configuration and no hidden concurrency — every function is a pure, allocation
+configuration and no hidden concurrency - every function is a pure, allocation
 aware operation over its arguments.
 
 Three ideas run through the whole package:
@@ -57,9 +57,9 @@ The helpers are constrained by a small set of interfaces:
 |------------|---------|
 | `Integer`    | every signed and unsigned integer type |
 | `Float`      | `float32`, `float64` |
-| `Numerable`  | `Integer` ∪ `Float` — anything you can do arithmetic on |
-| `Ordered`    | `Integer` ∪ `Float` ∪ `~string` — anything with `< <= >= >` |
-| `Verifiable` | `Integer` ∪ `Float` ∪ `string` ∪ `rune` — comparable classic types |
+| `Numerable`  | `Integer` ∪ `Float` - anything you can do arithmetic on |
+| `Ordered`    | `Integer` ∪ `Float` ∪ `~string` - anything with `< <= >= >` |
+| `Verifiable` | `Integer` ∪ `Float` ∪ `string` ∪ `rune` - comparable classic types |
 | `comparable` | Go's built-in constraint, used by the set helpers |
 
 `Pair[T, U]` is a generic struct (`First`, `Second`) used as the element type
@@ -81,7 +81,7 @@ max := g.If(a > b, a, b)
 label := g.If(t, "yes", "no", "maybe") // t is a trit.Trit
 ```
 
-`If` is **eager** — both `t` and `f` are evaluated before the call. When a
+`If` is **eager** - both `t` and `f` are evaluated before the call. When a
 branch is expensive or unsafe to evaluate unconditionally, use `IfFunc`, which
 runs only the chosen branch:
 
@@ -110,7 +110,7 @@ slice). `Index` returns the position of the first match, or `-1`.
 
 `IsEmpty` is true for the zero value of any type. `IsTrue`/`IsFalse` are the
 single-value forms. `Value` returns the first argument, or the zero value when
-called with none — handy for "optional variadic" APIs.
+called with none - handy for "optional variadic" APIs.
 
 ```go
 if g.In(status, 200, 201, 204) { /* ... */ }
@@ -125,7 +125,7 @@ func PtrIf[T any](exp bool, v ...T) *T
 ```
 
 `Ptr` returns a pointer to its argument (or to the zero value when called with
-none) — useful for building structs whose fields are pointers. `PtrIf` returns
+none) - useful for building structs whose fields are pointers. `PtrIf` returns
 the pointer only when `exp` is true, otherwise `nil`.
 
 ```go
@@ -267,7 +267,9 @@ func Complement[T comparable](a []T, b []T) []T
 Slice-based set algebra. `Union` returns the distinct elements of both slices;
 `Intersection` the elements in both; `Difference` (`Diff`) the elements in `a`
 but not `b`; `SymmetricDifference` (`Sdiff`) the elements in exactly one;
-`Complement` the elements of `b` not present in `a`.
+`Complement` the elements of `b` not present in `a`. `SymmetricDifference`
+returns each element once, in the order of its first appearance: those found
+only in `a`, then those found only in `b`.
 
 ```go
 g.Union([]int{1,2}, []int{2,3})        // [1 2 3]
@@ -321,13 +323,21 @@ when none is given) and returns an error wrapping [`ErrParseDate`](#errors) when
 nothing matches. `DateToString` formats a time with the first layout that
 applies; `DateToStrings` returns one string per layout.
 
+A pattern is a layout of the `time` package or, when it holds a percent sign,
+a pattern with strftime directives: `%Y` `%y` `%m` `%d` `%j` `%H` `%I` `%M`
+`%S` `%f` `%p` `%z` `%Z` `%a` `%A` `%b` `%B` `%w` `%c` `%x` `%X` and `%%`. A
+directive that is not in the list is left as it is. `%f` is six digits of
+microseconds; when parsing it has to follow a decimal point or a comma, as
+in `%S.%f`. `%w`, the number of the weekday with Sunday as 0, is for
+formatting only.
+
 The time-zone helpers differ in intent:
 
-- `ChangeTimeZone` — convert the instant to another zone (the wall clock
+- `ChangeTimeZone` - convert the instant to another zone (the wall clock
   changes, the instant is the same).
-- `SetTimeZone` — reinterpret the same wall-clock reading in another zone (the
+- `SetTimeZone` - reinterpret the same wall-clock reading in another zone (the
   instant changes).
-- `MoveTimeZone` — shift by a fixed offset in hours.
+- `MoveTimeZone` - shift by a fixed offset in hours.
 
 ```go
 d, _ := g.StringToDate("2023-12-01")

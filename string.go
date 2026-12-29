@@ -1,6 +1,9 @@
 package g
 
-import "strings"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 const (
 	// Numbers is a string of all numbers.
@@ -28,38 +31,89 @@ const (
 	Hidden = "\t\b\n\r\v\f"
 )
 
+// charSet is the set of characters named by a list of patterns. ASCII
+// characters, which is what patterns nearly always hold, are kept as a bit
+// each; anything wider is looked up in the patterns themselves.
+type charSet struct {
+	ascii    [2]uint64
+	wide     bool
+	patterns []string
+}
+
+func newCharSet(patterns []string) charSet {
+	cs := charSet{patterns: patterns}
+	for _, p := range patterns {
+		for i := 0; i < len(p); i++ {
+			if c := p[i]; c < utf8.RuneSelf {
+				cs.ascii[c>>6] |= 1 << (c & 63)
+			} else {
+				cs.wide = true
+			}
+		}
+	}
+	return cs
+}
+
+// has reports whether r is in the set.
+func (cs *charSet) has(r rune) bool {
+	if r < utf8.RuneSelf {
+		return cs.ascii[r>>6]&(1<<(r&63)) != 0
+	}
+	if cs.wide {
+		for _, p := range cs.patterns {
+			if strings.ContainsRune(p, r) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // The filterOrPreserveChars is a helper function that filters or preserves
 // characters in a string based on a set of provided patterns. It takes in
-// a string `s`, a  boolean `i` that determines whether to filter or preserve
-// characters,  a default set of patterns `d`, and optional patterns `p`.
+// a string `s`, a boolean `i` that determines whether to filter or preserve
+// characters, a default set of patterns `d`, and optional patterns `p`.
 // If `i` is true, it preserves only the characters in the patterns;
 // if `i` is false, it filters out the characters in the patterns.
 // By default, if no optional patterns are provided, it uses the default
-// set `d`. The function employs a map for efficient character lookup,
-// and a strings.Builder to efficiently build the result string.
-// It iterates over the input string and for each rune, it checks if the rune
-// exists in the map. Depending on the value of `i`, it either writes the rune
-// to the result string (if preserving) or skips it (if filtering).
+// set `d`.
+//
+// A string in which nothing has to change is returned as it is, without a
+// copy. Invalid UTF-8 that is kept is written out as the replacement
+// character, as the standard strings functions do.
 //
 // This function is not exported and is used internally by the Weed and
 // Preserve functions to reduce code duplication and improve maintenance.
 func filterOrPreserveChars(s string, i bool, d []string, p ...string) string {
-	var sb strings.Builder
-
 	if len(p) == 0 {
 		p = d
 	}
+	cs := newCharSet(p)
 
-	// Characters as a map
-	cm := make(map[rune]struct{})
-	for _, pattern := range p {
-		for _, ch := range pattern {
-			cm[ch] = struct{}{}
+	// Find the first character that does not stay exactly as it is.
+	n := 0
+	for n < len(s) {
+		r, size := rune(s[n]), 1
+		if r >= utf8.RuneSelf {
+			r, size = utf8.DecodeRuneInString(s[n:])
+			if r == utf8.RuneError && size == 1 {
+				break
+			}
 		}
+		if cs.has(r) != i {
+			break
+		}
+		n += size
+	}
+	if n == len(s) {
+		return s
 	}
 
-	for _, r := range s {
-		if _, ok := cm[r]; (i && ok) || (!i && !ok) {
+	var sb strings.Builder
+	sb.Grow(len(s))
+	sb.WriteString(s[:n])
+	for _, r := range s[n:] {
+		if cs.has(r) == i {
 			sb.WriteRune(r)
 		}
 	}
@@ -116,17 +170,8 @@ func Trim(s string, patterns ...string) string {
 	}
 
 	// Characters to be deleted.
-	cbd := make(map[rune]struct{})
-	for _, pattern := range patterns {
-		for _, ch := range pattern {
-			cbd[ch] = struct{}{}
-		}
-	}
-
-	return strings.TrimFunc(s, func(r rune) bool {
-		_, exists := cbd[r]
-		return exists
-	})
+	cs := newCharSet(patterns)
+	return strings.TrimFunc(s, cs.has)
 }
 
 // Preserve keeps only characters specified by the patterns in the string.

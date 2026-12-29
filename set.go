@@ -144,9 +144,8 @@ func Diff[T comparable](a []T, b []T) []T {
 // The function is generic and can work with any type T that
 // is comparable.
 //
-// Note: This function does not preserve the order of elements.
-// The order of elements in the returned slice can be different
-// from the order of elements in the input slices.
+// Each element is returned once, in the order of its first appearance:
+// the elements found only in a, then the elements found only in b.
 //
 // Example usage:
 //
@@ -160,23 +159,32 @@ func Diff[T comparable](a []T, b []T) []T {
 //	result := g.SymmetricDifference(a, b)
 //	fmt.Println(result) // Output: ["a", "b", "d", "e"]
 func SymmetricDifference[T comparable](a []T, b []T) []T {
-	setA := make(map[T]struct{}, len(a))
-	for _, item := range a {
-		setA[item] = struct{}{}
-	}
-	setB := make(map[T]struct{}, len(b))
+	inB := make(map[T]struct{}, len(b))
 	for _, item := range b {
-		setB[item] = struct{}{}
+		inB[item] = struct{}{}
 	}
 
+	// The elements of a that b lacks, each once, as a lists them.
+	inA := make(map[T]struct{}, len(a))
 	result := make([]T, 0, len(a)+len(b))
-	for item := range setA {
-		if _, ok := setB[item]; !ok {
+	for _, item := range a {
+		if _, seen := inA[item]; seen {
+			continue
+		}
+		inA[item] = struct{}{}
+		if _, ok := inB[item]; !ok {
 			result = append(result, item)
 		}
 	}
-	for item := range setB {
-		if _, ok := setA[item]; !ok {
+
+	// Then those of b that a lacks. An element leaves inB once it has been
+	// looked at, which is what keeps a repeated one from being added twice.
+	for _, item := range b {
+		if _, ok := inB[item]; !ok {
+			continue
+		}
+		delete(inB, item)
+		if _, ok := inA[item]; !ok {
 			result = append(result, item)
 		}
 	}

@@ -49,7 +49,7 @@ func Rank[T Verifiable](number T, array []T, ascending ...bool) int {
 	// The rank equals one plus the number of elements that are strictly
 	// "better" than number: greater for descending order, smaller for
 	// ascending. Equal values therefore share the same rank, and the next
-	// rank skips by the number of ties — matching the spreadsheet RANK
+	// rank skips by the number of ties - matching the spreadsheet RANK
 	// function. A single pass keeps this O(n) regardless of duplicates.
 	asc := All(ascending...)
 

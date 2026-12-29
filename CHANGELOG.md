@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.3] - 2026-12-29
+
+Write the weekday number and microseconds correctly in strftime patterns, return the symmetric difference in a stable order and speed up the character filters and date parsing.
+
 ## [2.3.2] - 2026-11-26
 
 Handle non-finite numbers in parity checks and keep floating-point random values below the upper bound.
@@ -99,12 +103,12 @@ is now 1.24. Import it as `import g "github.com/goloop/g/v2"`.
   `MaxRangeSize`.
 
 ### Added
-- `IfFunc` — lazy variant of `If` that evaluates only the selected branch.
-- `Clamp` — constrain a value to an inclusive range.
-- `MinOk`/`MaxOk` and `MinListOk`/`MaxListOk` — extremum helpers that report
+- `IfFunc` - lazy variant of `If` that evaluates only the selected branch.
+- `Clamp` - constrain a value to an inclusive range.
+- `MinOk`/`MaxOk` and `MinListOk`/`MaxListOk` - extremum helpers that report
   whether any value was present.
-- `ErrOverflow` — sentinel error wrapped by `SafeSum`.
-- `ErrParseDate` — sentinel error wrapped by `StringToDate`.
+- `ErrOverflow` - sentinel error wrapped by `SafeSum`.
+- `ErrParseDate` - sentinel error wrapped by `StringToDate`.
 
 ### Performance
 - `Rank` runs in a single `O(n)` pass instead of `O(n²)`.

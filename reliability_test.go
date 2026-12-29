@@ -243,10 +243,10 @@ func TestMinMaxNaNDeterministic(t *testing.T) {
 	}
 	for _, in := range inputs {
 		if !math.IsNaN(Max(in...)) {
-			t.Errorf("Max(%v) is not NaN — NaN handling is order-dependent", in)
+			t.Errorf("Max(%v) is not NaN - NaN handling is order-dependent", in)
 		}
 		if !math.IsNaN(Min(in...)) {
-			t.Errorf("Min(%v) is not NaN — NaN handling is order-dependent", in)
+			t.Errorf("Min(%v) is not NaN - NaN handling is order-dependent", in)
 		}
 	}
 
@@ -257,7 +257,7 @@ func TestMinMaxNaNDeterministic(t *testing.T) {
 }
 
 // TestMaxMinListEmptyAndOk covers BUG-04: the empty case is no longer an
-// ambiguous zero — the *Ok variants report it explicitly.
+// ambiguous zero - the *Ok variants report it explicitly.
 func TestMaxMinListEmptyAndOk(t *testing.T) {
 	var empty []int
 
@@ -359,7 +359,7 @@ func TestSortLargePathological(t *testing.T) {
 
 	asc := make([]int, n)
 	for i := range asc {
-		asc[i] = i // already sorted ascending — worst case for tail-pivot
+		asc[i] = i // already sorted ascending - worst case for tail-pivot
 	}
 	Sort(asc)
 	if !slices.IsSorted(asc) {
@@ -427,7 +427,7 @@ func TestRankTies(t *testing.T) {
 
 	// Duplicates share a rank and the next rank skips by the number of ties.
 	ties := []int{10, 10, 5, 3}
-	if got := Rank(10, ties); got != 1 { // top, tied — both rank 1
+	if got := Rank(10, ties); got != 1 { // top, tied - both rank 1
 		t.Errorf("Rank(10, ties) = %d, want 1", got)
 	}
 	if got := Rank(5, ties); got != 3 { // two 10s are greater -> rank 3 (skips 2)
